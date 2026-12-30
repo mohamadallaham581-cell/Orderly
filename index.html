@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orderly — نظام إدارة الطلبات</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, 0.18);
+      --accent: #10b981;
+      --accent-2: #059669;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--info));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #06281e;
+      font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand small { color: var(--muted); display: block; font-size: 11px; }
+
+    .role-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #052e16;
+      border-color: transparent;
+      font-weight: 700;
+    }
+    button.primary:hover { background: var(--accent-2); color: #fff; }
+    button.warn { background: rgba(245, 158, 11, 0.16); border-color: var(--warn); color: #fde68a; }
+    button.danger { background: rgba(239, 68, 68, 0.16); border-color: var(--danger); color: #fecaca; }
+    button.active { outline: 2px solid var(--accent); background: rgba(16, 185, 129, 0.18); }
+
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .grid { display: grid; gap: 14px; }
+    .cols-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .cols-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .cols-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 16px; }
+
+    .kpi .val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .kpi .lbl { color: var(--muted); font-size: 12px; }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    input, select {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-pending { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    .b-confirmed { background: rgba(56, 189, 248, 0.2); color: #bae6fd; }
+    .b-delivered { background: rgba(16, 185, 129, 0.2); color: #a7f3d0; }
+    .b-archived { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .b-closed { background: rgba(239, 68, 68, 0.2); color: #fecaca; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+    }
+    th { color: var(--muted); font-weight: 600; }
+
+    .muted { color: var(--muted); font-size: 12px; }
+    .mt-1 { margin-top: 8px; }
+    .mt-2 { margin-top: 14px; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      z-index: 60;
+      background: #064e3b;
+      color: #ecfdf5;
+      border: 1px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">O</div>
+      <div>
+        <h1>Orderly</h1>
+        <small id="roleSubtitle">واجهة الزبون الموحدة — بدون تسجيل دخول</small>
+      </div>
+    </div>
+
+    <!-- شريط التبديل يظهر للأدمن فقط (وفي الوضع التجريبي يمكن فتحه عبر ?admin=1 أو تسجيل الدخول) -->
+    <div id="adminRoleBar" class="role-bar hidden">
+      <button id="btnViewCustomer" onclick="switchRole('customer')">الزبون (موحد)</button>
+      <button id="btnViewVendor" onclick="switchRole('vendor')">العميل (متجر)</button>
+      <button id="btnViewAdmin" onclick="switchRole('admin')">الأدمن</button>
+      <button class="warn" onclick="logoutAdmin()">خروج الأدمن</button>
+    </div>
+
+    <div id="guestAdminTrigger" class="role-bar">
+      <button onclick="openAuthModal()">دخول الأدمن / العميل</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= واجهة الزبون الموحدة ================= -->
+    <section id="viewCustomer" class="grid">
+      <div class="card">
+        <div class="row">
+          <div>
+            <h2>تصفح جميع المتاجر</h2>
+            <div class="muted">اختر المنتجات من متجر واحد ثم أرسل الطلب مباشرة عبر واتساب لتأكيده.</div>
+          </div>
+          <div class="row">
+            <input id="customerSearch" type="text" placeholder="ابحث عن متجر أو منتج..." oninput="renderCustomer()" />
+            <select id="storeFilter" onchange="renderCustomer()"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid cols-2" style="grid-template-columns: 2fr 1fr; align-items: start;">
+        <div id="storesContainer" class="grid cols-2"></div>
+
+        <aside class="card" style="position: sticky; top: 76px;">
+          <h3>سلة الطلب</h3>
+          <div id="cartStoreLabel" class="muted">السلة فارغة</div>
+          <div id="cartItems" class="mt-1"></div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:12px 0;" />
+          <div class="row"><span>المجموع (قفل سعر اللحظة):</span><strong id="cartTotal">0</strong></div>
+          <div class="mt-2 grid" style="gap:8px;">
+            <input id="customerName" type="text" placeholder="اسم الزبون (اختياري)" />
+            <input id="customerPhone" type="text" placeholder="رقم الهاتف / العنوان" />
+            <button class="primary" onclick="sendOrderViaWhatsApp()">إرسال الطلب عبر واتساب</button>
+            <button onclick="clearCart()">تفريغ السلة</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= لوحة العميل (صاحب المتجر) ================= -->
+    <section id="viewVendor" class="grid hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <h2 id="vendorTitle">لوحة العميل</h2>
+            <div class="muted" id="vendorEmailInfo">حساب محمي بالإيميل — متجرك فقط</div>
+          </div>
+          <div class="row">
+            <select id="vendorStoreSelect" onchange="switchVendorStore(this.value)"></select>
+            <button id="btnToggleStore" onclick="toggleStoreOpen()">فتح / إغلاق المتجر</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid cols-4">
+        <div class="card kpi"><div class="lbl">مبيعات الفترة الحالية</div><div class="val" id="vSales">0</div></div>
+        <div class="card kpi"><div class="lbl">عمولة الأدمن (10%)</div><div class="val" id="vCommission">0</div></div>
+        <div class="card kpi"><div class="lbl">صافي المتجر (90%)</div><div class="val" id="vNet">0</div></div>
+        <div class="card kpi"><div class="lbl">عدد الفترات المؤرشفة</div><div class="val" id="vArchivesCount">0</div></div>
+      </div>
+
+      <div class="card">
+        <h3>إضافة / تعديل منتج</h3>
+        <div class="row">
+          <input id="newProdName" type="text" placeholder="اسم المنتج" />
+          <input id="newProdPrice" type="number" min="0" step="0.01" placeholder="السعر" />
+          <button class="primary" onclick="addProduct()">إضافة المنتج</button>
+        </div>
+        <div id="vendorProducts" class="mt-2"></div>
+      </div>
+
+      <div class="card">
+        <h3>طلبات المتجر</h3>
+        <div id="vendorOrders"></div>
+      </div>
+
+      <div class="card">
+        <h3>سجل الأرشيف والتصفية للمتجر</h3>
+        <div id="vendorArchives"></div>
+      </div>
+    </section>
+
+    <!-- ================= لوحة الأدمن ================= -->
+    <section id="viewAdmin" class="grid hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <h2>لوحة الأدمن — Orderly</h2>
+            <div class="muted">تأكيد الطلبات، مزامنة العمولة 10%، البحث الشامل، والتصفية والأرشفة.</div>
+          </div>
+          <div class="row">
+            <input id="whatsappNumber" type="text" placeholder="رقم واتساب الأدمن (مثال: 963900000000)" onchange="saveSettings()" />
+            <button class="primary" onclick="openNewStoreModal()">+ إضافة متجر</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid cols-4">
+        <div class="card kpi"><div class="lbl">إجمالي المبيعات المؤكدة</div><div class="val" id="aSales">0</div></div>
+        <div class="card kpi"><div class="lbl">إجمالي عمولتك (10%)</div><div class="val" id="aCommission">0</div></div>
+        <div class="card kpi"><div class="lbl">صافي المتاجر (90%)</div><div class="val" id="aNet">0</div></div>
+        <div class="card kpi"><div class="lbl">طلبات بانتظار التأكيد</div><div class="val" id="aPending">0</div></div>
+      </div>
+
+      <!-- بحث وفلترة شاملة -->
+      <div class="card">
+        <h3>البحث والفلترة الشاملة في المبيعات</h3>
+        <div class="row">
+          <input id="salesSearch" type="text" placeholder="رقم الطلب، اسم المتجر، الزبون، أو منتج..." oninput="renderAdmin()" />
+          <select id="salesStoreFilter" onchange="renderAdmin()"></select>
+          <select id="salesStatusFilter" onchange="renderAdmin()">
+            <option value="all">كل الحالات</option>
+            <option value="pending">بانتظار التأكيد</option>
+            <option value="confirmed">مؤكد</option>
+            <option value="delivered">تم التسليم</option>
+          </select>
+          <select id="salesArchiveFilter" onchange="renderAdmin()">
+            <option value="active">الفترة الحالية (غير مُصفّى)</option>
+            <option value="archived">مؤرشف</option>
+            <option value="all">الكل</option>
+          </select>
+        </div>
+        <div class="row mt-2" style="background:var(--card-2);padding:10px;border-radius:10px;">
+          <span>نتائج البحث — المبيعات: <strong id="fSales">0</strong></span>
+          <span>العمولة 10%: <strong id="fComm">0</strong></span>
+          <span>صافي 90%: <strong id="fNet">0</strong></span>
+        </div>
+        <div id="adminOrders" class="mt-2"></div>
+      </div>
+
+      <!-- تصفية وأرشفة حسب المتجر -->
+      <div class="card">
+        <h3>التصفية والأرشفة بينك وبين العملاء</h3>
+        <div id="settlementsTable"></div>
+      </div>
+
+      <!-- سجل الأرشيف العام -->
+      <div class="card">
+        <h3>سجل الفترات المؤرشفة</h3>
+        <div id="adminArchives"></div>
+      </div>
+    </section>
+
+    <!-- نافذة تسجيل الدخول البسيطة للتجربة -->
+    <div id="authModal" class="card hidden" style="max-width:420px;margin:24px auto;">
+      <h3>تسجيل الدخول (تجريبي)</h3>
+      <div class="muted">في النسخة النهائية يتم الربط مع Firebase Auth لحماية حساب كل عميل بالإيميل.</div>
+      <div class="grid mt-2" style="gap:10px;">
+        <select id="authRole">
+          <option value="admin">أدمن (إدارة كاملة + تبديل الأدوار)</option>
+          <option value="vendor">عميل (صاحب متجر محدد)</option>
+        </select>
+        <input id="authEmail" type="email" placeholder="البريد الإلكتروني" value="admin@orderly.app" />
+        <select id="authStoreId"></select>
+        <div class="row">
+          <button class="primary" onclick="confirmLogin()">دخول</button>
+          <button onclick="closeAuthModal()">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "orderly_v1_state";
+
+    const defaultState = {
+      settings: {
+        whatsapp: "963900000000",
+        commissionRate: 0.10
+      },
+      session: {
+        role: "customer", // customer | vendor | admin
+        email: "",
+        vendorStoreId: "s1"
+      },
+      stores: [
+        {
+          id: "s1",
+          name: "ركن الشام للمأكولات",
+          email: "sham@orderly.app",
+          isOpen: true,
+          products: [
+            { id: "p1", name: "شاورما عربي", price: 12 },
+            { id: "p2", name: "وجبة كرسبي", price: 18 }
+          ]
+        },
+        {
+          id: "s2",
+          name: "سوق المدينة",
+          email: "market@orderly.app",
+          isOpen: true,
+          products: [
+            { id: "p3", name: "صندوق خضار", price: 25 },
+            { id: "p4", name: "زيت زيتون 1L", price: 15 }
+          ]
+        }
+      ],
+      orders: [],
+      archives: [],
+      cart: { storeId: null, items: [] }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => (el.style.display = "none"), 2800);
+    }
+
+    function money(n) {
+      return Number(n || 0).toFixed(2);
+    }
+
+    // ================= Auth & Roles =================
+    function openAuthModal() {
+      const sel = document.getElementById("authStoreId");
+      sel.innerHTML = state.stores.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+      document.getElementById("authModal").classList.remove("hidden");
+    }
+    function closeAuthModal() {
+      document.getElementById("authModal").classList.add("hidden");
+    }
+    function confirmLogin() {
+      const role = document.getElementById("authRole").value;
+      const email = document.getElementById("authEmail").value.trim();
+      const storeId = document.getElementById("authStoreId").value;
+      state.session = { role, email, vendorStoreId: storeId };
+      saveState();
+      closeAuthModal();
+      syncChrome();
+      switchRole(role);
+      toast("تم تسجيل الدخول");
+    }
+    function logoutAdmin() {
+      state.session = { role: "customer", email: "", vendorStoreId: "s1" };
+      saveState();
+      syncChrome();
+      switchRole("customer");
+      toast("تم تسجيل الخروج");
+    }
+
+    function syncChrome() {
+      const isAdmin = state.session.role === "admin";
+      document.getElementById("adminRoleBar").classList.toggle("hidden", !isAdmin);
+      document.getElementById("guestAdminTrigger").classList.toggle("hidden", isAdmin);
+    }
+
+    function switchRole(role) {
+      if (role === "admin" && state.session.role !== "admin") {
+        openAuthModal();
+        return;
+      }
+      document.getElementById("viewCustomer").classList.toggle("hidden", role !== "customer");
+      document.getElementById("viewVendor").classList.toggle("hidden", role !== "vendor");
+      document.getElementById("viewAdmin").classList.toggle("hidden", role !== "admin");
+
+      ["btnViewCustomer", "btnViewVendor", "btnViewAdmin"].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.remove("active");
+      });
+      if (role === "customer") {
+        document.getElementById("btnViewCustomer")?.classList.add("active");
+        document.getElementById("roleSubtitle").textContent = "واجهة الزبون الموحدة — بدون تسجيل دخول";
+        renderCustomer();
+      } else if (role === "vendor") {
+        document.getElementById("btnViewVendor")?.classList.add("active");
+        document.getElementById("roleSubtitle").textContent = "لوحة العميل — إدارة المتجر والمبيعات";
+        renderVendor();
+      } else {
+        document.getElementById("btnViewAdmin")?.classList.add("active");
+        document.getElementById("roleSubtitle").textContent = "لوحة الأدمن — تحكم كامل وتبديل الأدوار";
+        renderAdmin();
+      }
+    }
+
+    // ================= Customer View =================
+    function renderCustomer() {
+      const q = (document.getElementById("customerSearch").value || "").trim().toLowerCase();
+      const filterSelect = document.getElementById("storeFilter");
+      const currentFilter = filterSelect.value || "all";
+      filterSelect.innerHTML = `<option value="all">كل المتاجر</option>` +
+        state.stores.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+      filterSelect.value = currentFilter;
+
+      const container = document.getElementById("storesContainer");
+      const filteredStores = state.stores.filter(s => {
+        if (currentFilter !== "all" && s.id !== currentFilter) return false;
+        if (!q) return true;
+        return s.name.toLowerCase().includes(q) || s.products.some(p => p.name.toLowerCase().includes(q));
+      });
+
+      container.innerHTML = filteredStores.map(store => `
+        <div class="card">
+          <div class="row">
+            <strong>${store.name}</strong>
+            <span class="badge ${store.isOpen ? "b-delivered" : "b-closed"}">${store.isOpen ? "مفتوح" : "مغلق"}</span>
+          </div>
+          <div class="mt-2 grid" style="gap:8px;">
+            ${store.products.map(p => `
+              <div class="row" style="background:var(--card-2);padding:8px 10px;border-radius:10px;">
+                <div>
+                  <div>${p.name}</div>
+                  <div class="muted">${money(p.price)}</div>
+                </div>
+                <button class="primary" ${!store.isOpen ? "disabled" : ""} onclick="addToCart('${store.id}','${p.id}')">+ أضف</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("") || `<div class="card muted">لا توجد نتائج مطابقة.</div>`;
+
+      renderCart();
+    }
+
+    function addToCart(storeId, productId) {
+      const store = state.stores.find(s => s.id === storeId);
+      const prod = store?.products.find(p => p.id === productId);
+      if (!store || !prod || !store.isOpen) return;
+
+      if (state.cart.storeId && state.cart.storeId !== storeId && state.cart.items.length > 0) {
+        if (!confirm("السلة تحتوي منتجات من متجر آخر. هل تريد بدء سلة جديدة لهذا المتجر؟")) return;
+        state.cart = { storeId, items: [] };
+      }
+      state.cart.storeId = storeId;
+      const existing = state.cart.items.find(i => i.productId === productId);
+      if (existing) existing.qty += 1;
+      else state.cart.items.push({ productId, name: prod.name, price: prod.price, qty: 1 });
+      saveState();
+      renderCart();
+    }
+
+    function clearCart() {
+      state.cart = { storeId: null, items: [] };
+      saveState();
+      renderCart();
+    }
+
+    function renderCart() {
+      const store = state.stores.find(s => s.id === state.cart.storeId);
+      document.getElementById("cartStoreLabel").textContent = store ? `المتجر: ${store.name}` : "السلة فارغة";
+      const itemsEl = document.getElementById("cartItems");
+      if (!state.cart.items.length) {
+        itemsEl.innerHTML = `<div class="muted">اختر منتجات للبدء.</div>`;
+        document.getElementById("cartTotal").textContent = "0.00";
+        return;
+      }
+      let total = 0;
+      itemsEl.innerHTML = state.cart.items.map(i => {
+        const sub = i.price * i.qty;
+        total += sub;
+        return `<div class="row mt-1"><span>${i.name} × ${i.qty}</span><strong>${money(sub)}</strong></div>`;
+      }).join("");
+      document.getElementById("cartTotal").textContent = money(total);
+    }
+
+    function sendOrderViaWhatsApp() {
+      if (!state.cart.items.length || !state.cart.storeId) {
+        toast("السلة فارغة");
+        return;
+      }
+      const store = state.stores.find(s => s.id === state.cart.storeId);
+      const total = state.cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const orderId = "ORD-" + Math.floor(1000 + Math.random() * 9000);
+      const customerName = document.getElementById("customerName").value.trim() || "زبون";
+      const customerPhone = document.getElementById("customerPhone").value.trim() || "غير محدد";
+
+      const order = {
+        id: orderId,
+        storeId: store.id,
+        storeName: store.name,
+        customerName,
+        customerPhone,
+        items: structuredClone(state.cart.items),
+        subtotal: total,
+        status: "pending", // pending | confirmed | delivered
+        archived: false,
+        archiveId: null,
+        createdAt: new Date().toISOString()
+      };
+
+      state.orders.unshift(order);
+      saveState();
+
+      const lines = state.cart.items.map(i => `- ${i.name} × ${i.qty} = ${money(i.price * i.qty)}`).join("\n");
+      const text = encodeURIComponent(
+        `طلب جديد عبر Orderly\nرقم الطلب: ${orderId}\nالمتجر: ${store.name}\nالزبون: ${customerName} (${customerPhone})\n\n${lines}\n\nالمجموع: ${money(total)}`
+      );
+      const phone = (state.settings.whatsapp || "").replace(/\D/g, "");
+      if (phone) {
+        window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+      }
+      clearCart();
+      toast(`تم تسجيل الطلب ${orderId} بانتظار التأكيد`);
+    }
+
+    // ================= Vendor View =================
+    function switchVendorStore(storeId) {
+      state.session.vendorStoreId = storeId;
+      saveState();
+      renderVendor();
+    }
+
+    function renderVendor() {
+      const sel = document.getElementById("vendorStoreSelect");
+      const isAdmin = state.session.role === "admin";
+      sel.disabled = !isAdmin;
+      sel.innerHTML = state.stores.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+      const store = state.stores.find(s => s.id === state.session.vendorStoreId) || state.stores[0];
+      sel.value = store.id;
+
+      document.getElementById("vendorTitle").textContent = `لوحة العميل — ${store.name}`;
+      document.getElementById("vendorEmailInfo").textContent = `حساب المتجر: ${store.email} | الحالة: ${store.isOpen ? "مفتوح" : "مغلق"}`;
+
+      const activeOrders = state.orders.filter(o => o.storeId === store.id && !o.archived && o.status !== "pending");
+      const sales = activeOrders.reduce((s, o) => s + o.subtotal, 0);
+      const commission = sales * state.settings.commissionRate;
+      const net = sales - commission;
+
+      document.getElementById("vSales").textContent = money(sales);
+      document.getElementById("vCommission").textContent = money(commission);
+      document.getElementById("vNet").textContent = money(net);
+
+      const storeArchives = state.archives.filter(a => a.storeId === store.id);
+      document.getElementById("vArchivesCount").textContent = storeArchives.length;
+
+      document.getElementById("vendorProducts").innerHTML = `
+        <table>
+          <thead><tr><th>المنتج</th><th>السعر</th><th>إجراء</th></tr></thead>
+          <tbody>
+            ${store.products.map(p => `
+              <tr>
+                <td>${p.name}</td>
+                <td><input type="number" step="0.01" value="${p.price}" onchange="updatePrice('${store.id}','${p.id}',this.value)" /></td>
+                <td><button class="danger" onclick="deleteProduct('${store.id}','${p.id}')">حذف</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      const orders = state.orders.filter(o => o.storeId === store.id);
+      document.getElementById("vendorOrders").innerHTML = renderOrdersTable(orders, false);
+
+      document.getElementById("vendorArchives").innerHTML = storeArchives.length ? `
+        <table>
+          <thead><tr><th>الفترة</th><th>التاريخ</th><th>المبيعات</th><th>العمولة 10%</th><th>الصافي 90%</th></tr></thead>
+          <tbody>
+            ${storeArchives.map(a => `
+              <tr>
+                <td>${a.id}</td>
+                <td>${new Date(a.createdAt).toLocaleDateString("ar")}</td>
+                <td>${money(a.sales)}</td>
+                <td>${money(a.commission)}</td>
+                <td>${money(a.net)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `<div class="muted">لا توجد فترات مؤرشفة بعد.</div>`;
+    }
+
+    function toggleStoreOpen() {
+      const store = state.stores.find(s => s.id === state.session.vendorStoreId);
+      if (!store) return;
+      store.isOpen = !store.isOpen;
+      saveState();
+      renderVendor();
+      toast(store.isOpen ? "تم فتح المتجر" : "تم إغلاق المتجر");
+    }
+
+    function addProduct() {
+      const name = document.getElementById("newProdName").value.trim();
+      const price = parseFloat(document.getElementById("newProdPrice").value);
+      if (!name || isNaN(price) || price < 0) return toast("أدخل اسم وسعر صحيحين");
+      const store = state.stores.find(s => s.id === state.session.vendorStoreId);
+      store.products.push({ id: "p_" + Date.now(), name, price });
+      document.getElementById("newProdName").value = "";
+      document.getElementById("newProdPrice").value = "";
+      saveState();
+      renderVendor();
+      toast("تمت إضافة المنتج");
+    }
+
+    function updatePrice(storeId, productId, val) {
+      const store = state.stores.find(s => s.id === storeId);
+      const prod = store?.products.find(p => p.id === productId);
+      const price = parseFloat(val);
+      if (!prod || isNaN(price) || price < 0) return;
+      prod.price = price;
+      saveState();
+      toast("تم تحديث السعر");
+    }
+
+    function deleteProduct(storeId, productId) {
+      const store = state.stores.find(s => s.id === storeId);
+      if (!store) return;
+      store.products = store.products.filter(p => p.id !== productId);
+      saveState();
+      renderVendor();
+    }
+
+    // ================= Admin View =================
+    function saveSettings() {
+      state.settings.whatsapp = document.getElementById("whatsappNumber").value.trim();
+      saveState();
+      toast("تم حفظ رقم الواتساب");
+    }
+
+    function openNewStoreModal() {
+      const name = prompt("اسم المتجر الجديد:");
+      if (!name) return;
+      const email = prompt("إيميل العميل للمتجر:", "store@orderly.app") || "store@orderly.app";
+      state.stores.push({
+        id: "s_" + Date.now(),
+        name: name.trim(),
+        email: email.trim(),
+        isOpen: true,
+        products: []
+      });
+      saveState();
+      renderAdmin();
+      toast("تمت إضافة المتجر");
+    }
+
+    function renderAdmin() {
+      document.getElementById("whatsappNumber").value = state.settings.whatsapp || "";
+
+      const activeConfirmed = state.orders.filter(o => !o.archived && o.status !== "pending");
+      const totalSales = activeConfirmed.reduce((s, o) => s + o.subtotal, 0);
+      const totalComm = totalSales * state.settings.commissionRate;
+      const totalNet = totalSales - totalComm;
+      const pendingCount = state.orders.filter(o => !o.archived && o.status === "pending").length;
+
+      document.getElementById("aSales").textContent = money(totalSales);
+      document.getElementById("aCommission").textContent = money(totalComm);
+      document.getElementById("aNet").textContent = money(totalNet);
+      document.getElementById("aPending").textContent = pendingCount;
+
+      const storeSel = document.getElementById("salesStoreFilter");
+      const curStore = storeSel.value || "all";
+      storeSel.innerHTML = `<option value="all">كل المتاجر</option>` +
+        state.stores.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+      storeSel.value = curStore;
+
+      const q = (document.getElementById("salesSearch").value || "").trim().toLowerCase();
+      const statusF = document.getElementById("salesStatusFilter").value;
+      const archF = document.getElementById("salesArchiveFilter").value;
+
+      const filtered = state.orders.filter(o => {
+        if (curStore !== "all" && o.storeId !== curStore) return false;
+        if (statusF !== "all" && o.status !== statusF) return false;
+        if (archF === "active" && o.archived) return false;
+        if (archF === "archived" && !o.archived) return false;
+        if (!q) return true;
+        const itemsText = o.items.map(i => i.name).join(" ").toLowerCase();
+        return (
+          o.id.toLowerCase().includes(q) ||
+          o.storeName.toLowerCase().includes(q) ||
+          o.customerName.toLowerCase().includes(q) ||
+          itemsText.includes(q)
+        );
+      });
+
+      const fSales = filtered.filter(o => o.status !== "pending").reduce((s, o) => s + o.subtotal, 0);
+      const fComm = fSales * state.settings.commissionRate;
+      document.getElementById("fSales").textContent = money(fSales);
+      document.getElementById("fComm").textContent = money(fComm);
+      document.getElementById("fNet").textContent = money(fSales - fComm);
+
+      document.getElementById("adminOrders").innerHTML = renderOrdersTable(filtered, true);
+
+      // جدول التصفية والأرشفة لكل متجر
+      document.getElementById("settlementsTable").innerHTML = `
+        <table>
+          <thead><tr><th>المتجر</th><th>مبيعات الفترة</th><th>عمولة 10%</th><th>صافي 90%</th><th>إجراء</th></tr></thead>
+          <tbody>
+            ${state.stores.map(s => {
+              const orders = state.orders.filter(o => o.storeId === s.id && !o.archived && o.status !== "pending");
+              const sales = orders.reduce((sum, o) => sum + o.subtotal, 0);
+              const comm = sales * state.settings.commissionRate;
+              return `
+                <tr>
+                  <td>${s.name}</td>
+                  <td>${money(sales)}</td>
+                  <td>${money(comm)}</td>
+                  <td>${money(sales - comm)}</td>
+                  <td>
+                    <button class="warn" ${orders.length === 0 ? "disabled" : ""} onclick="settleAndArchive('${s.id}')">
+                      تصفية وأرشفة
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById("adminArchives").innerHTML = state.archives.length ? `
+        <table>
+          <thead><tr><th>الأرشيف</th><th>المتجر</th><th>التاريخ</th><th>المبيعات</th><th>العمولة 10%</th><th>الصافي 90%</th></tr></thead>
+          <tbody>
+            ${state.archives.map(a => `
+              <tr>
+                <td>${a.id}</td>
+                <td>${a.storeName}</td>
+                <td>${new Date(a.createdAt).toLocaleDateString("ar")}</td>
+                <td>${money(a.sales)}</td>
+                <td>${money(a.commission)}</td>
+                <td>${money(a.net)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `<div class="muted">لا توجد فترات مؤرشفة بعد.</div>`;
+    }
+
+    function renderOrdersTable(orders, isAdmin) {
+      if (!orders.length) return `<div class="muted">لا توجد طلبات.</div>`;
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>الطلب</th>
+              <th>المتجر</th>
+              <th>الزبون</th>
+              <th>المجموع</th>
+              <th>العمولة 10%</th>
+              <th>الحالة</th>
+              ${isAdmin ? "<th>إجراءات</th>" : ""}
+            </tr>
+          </thead>
+          <tbody>
+            ${orders.map(o => {
+              const comm = o.status === "pending" ? 0 : o.subtotal * state.settings.commissionRate;
+              const badgeClass = o.archived ? "b-archived" :
+                o.status === "delivered" ? "b-delivered" :
+                o.status === "confirmed" ? "b-confirmed" : "b-pending";
+              const statusLabel = o.archived ? "مؤرشف" :
+                o.status === "delivered" ? "تم التسليم" :
+                o.status === "confirmed" ? "مؤكد" : "بانتظار التأكيد";
+              return `
+                <tr>
+                  <td><strong>${o.id}</strong></td>
+                  <td>${o.storeName}</td>
+                  <td>${o.customerName}</td>
+                  <td>${money(o.subtotal)}</td>
+                  <td>${money(comm)}</td>
+                  <td><span class="badge ${badgeClass}">${statusLabel}</span></td>
+                  ${isAdmin ? `
+                    <td class="row" style="justify-content:flex-start;">
+                      ${o.status === "pending" && !o.archived ? `<button class="primary" onclick="confirmOrder('${o.id}')">تأكيد</button>` : ""}
+                      ${o.status === "confirmed" && !o.archived ? `<button onclick="deliverOrder('${o.id}')">تم التسليم</button>` : ""}
+                    </td>
+                  ` : ""}
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function confirmOrder(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.status = "confirmed";
+      saveState();
+      renderAdmin();
+      toast(`تم تأكيد ${orderId} ونزلت العمولة 10%`);
+    }
+
+    function deliverOrder(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.status = "delivered";
+      saveState();
+      renderAdmin();
+      toast(`تم تسليم ${orderId}`);
+    }
+
+    function settleAndArchive(storeId) {
+      const store = state.stores.find(s => s.id === storeId);
+      const orders = state.orders.filter(o => o.storeId === storeId && !o.archived && o.status !== "pending");
+      if (!store || !orders.length) return;
+      if (!confirm(`تأكيد تصفية وأرشفة فترة ${store.name} وتصفير عدادها؟`)) return;
+
+      const sales = orders.reduce((s, o) => s + o.subtotal, 0);
+      const commission = sales * state.settings.commissionRate;
+      const net = sales - commission;
+      const archiveId = "ARC-" + Date.now().toString().slice(-5);
+
+      state.archives.unshift({
+        id: archiveId,
+        storeId,
+        storeName: store.name,
+        sales,
+        commission,
+        net,
+        ordersCount: orders.length,
+        createdAt: new Date().toISOString()
+      });
+
+      orders.forEach(o => {
+        o.archived = true;
+        o.archiveId = archiveId;
+      });
+
+      saveState();
+      renderAdmin();
+      toast(`تمت الأرشفة (${archiveId}) وتصفير الفترة`);
+    }
+
+    // Init
+    syncChrome();
+    switchRole(state.session.role || "customer");
+  </script>
+</body>
+</html>
