@@ -4,4 +4,5 @@ compatibility_date = "2026-12-31"
 
 [[kv_namespaces]]
 binding = "ORDERS_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "b15adb2793ec4d439d7af46cc1e00151"
+      
